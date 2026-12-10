@@ -1,0 +1,2 @@
+$math.add(1, 2)
+$esc.html("<b>")

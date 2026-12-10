@@ -1,0 +1,1 @@
+#foreach($x in $loop.watch([1, 2, 3]))$x#if($loop.last)!#end#end

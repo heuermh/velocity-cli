@@ -1,0 +1,4 @@
+#set($a = $alt.auto("odd", "even"))
+#set($b = $alternator.auto("odd", "even"))
+$a $a $a
+$b $b $b
