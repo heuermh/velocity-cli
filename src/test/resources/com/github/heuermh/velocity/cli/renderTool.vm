@@ -1,0 +1,2 @@
+#set($tpl = 'Hello, $name!')
+$render.eval($tpl)

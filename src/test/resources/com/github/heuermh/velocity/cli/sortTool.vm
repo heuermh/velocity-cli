@@ -1,0 +1,2 @@
+$sort.sort(["c", "a", "b"])
+$sorter.sort(["c", "a", "b"])

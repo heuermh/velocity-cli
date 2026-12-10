@@ -1,0 +1,1 @@
+$link.absolute("http://example.com/a").param("q", "b c")

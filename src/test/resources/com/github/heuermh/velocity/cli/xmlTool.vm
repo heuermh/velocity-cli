@@ -1,0 +1,2 @@
+$xml.parse('<r><x>hello</x></r>').find("/r/x").text
+$xml.read("$path").find("/r/x").text

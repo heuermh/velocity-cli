@@ -29,6 +29,7 @@ import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -149,11 +150,24 @@ public final class VelocityCommandLine implements Runnable {
         this.outputFile = outputFile;
         this.charset = charset;
 
+        final Properties config = new Properties();
+        logger.info("Using {} as input and default encoding", charset);
+        config.setProperty(Velocity.ENCODING_DEFAULT, charset.toString());
+        config.setProperty(Velocity.INPUT_ENCODING, charset.toString());
+        if (resourcePath != null) {
+            logger.info("Using {} as resource path", resourcePath);
+            config.setProperty(Velocity.RESOURCE_LOADERS, "classpath,file");
+            config.setProperty(Velocity.FILE_RESOURCE_LOADER_PATH, resourcePath.toString());
+        }
+
+        velocityEngine = new VelocityEngine();
+        velocityEngine.init(config);
+
         ToolManager toolManager = new ToolManager(true);
         velocityContext = toolManager.createContext();
 
         if (tools != null && !tools.isEmpty()) {
-            installGenericTools(tools, velocityContext);
+            installGenericTools(tools, velocityContext, velocityEngine);
         }
 
         if (context != null) {
@@ -163,19 +177,6 @@ public final class VelocityCommandLine implements Runnable {
                 velocityContext.put(entry.getKey(), entry.getValue());
             }
         }
-
-        final Properties config = new Properties();
-        logger.info("Using {} as input and default encoding", charset);
-        config.setProperty(Velocity.ENCODING_DEFAULT, charset.toString());
-        config.setProperty(Velocity.INPUT_ENCODING, charset.toString());
-        if (resourcePath != null) {
-            logger.info("Using {} as resource path", resourcePath);
-            config.setProperty(Velocity.RESOURCE_LOADER, "classpath,file");
-            config.setProperty(Velocity.FILE_RESOURCE_LOADER_PATH, resourcePath.toString());
-        }
-
-        velocityEngine = new VelocityEngine();
-        velocityEngine.init(config);
     }
 
 
@@ -209,14 +210,18 @@ public final class VelocityCommandLine implements Runnable {
      *
      * @param tools list of tools to install
      * @param velocityContext velocity context
+     * @param velocityEngine velocity engine
      */
-    private static void installGenericTools(final List<String> tools, final Context velocityContext) {
+    private static void installGenericTools(final List<String> tools, final Context velocityContext, final VelocityEngine velocityEngine) {
         for (String tool : tools) {
-            if ("alt".equals(tool)) {
-                velocityContext.put("alt", new org.apache.velocity.tools.generic.AlternatorTool());
+            if ("alt".equals(tool) || "alternator".equals(tool)) {
+                velocityContext.put(tool, new org.apache.velocity.tools.generic.AlternatorTool());
             }
             else if ("class".equals(tool)) {
                 velocityContext.put("class", new org.apache.velocity.tools.generic.ClassTool());
+            }
+            else if ("collection".equals(tool)) {
+                velocityContext.put("collection", new org.apache.velocity.tools.generic.CollectionTool());
             }
             else if ("context".equals(tool)) {
                 velocityContext.put("context", new org.apache.velocity.tools.generic.ContextTool());
@@ -227,14 +232,20 @@ public final class VelocityCommandLine implements Runnable {
             else if ("date".equals(tool)) {
                 velocityContext.put("date", new org.apache.velocity.tools.generic.ComparisonDateTool());
             }
-            else if ("disp".equals(tool)) {
-                velocityContext.put("disp", new org.apache.velocity.tools.generic.DisplayTool());
+            else if ("disp".equals(tool) || "display".equals(tool)) {
+                velocityContext.put(tool, new org.apache.velocity.tools.generic.DisplayTool());
             }
             else if ("esc".equals(tool)) {
                 velocityContext.put("esc", new org.apache.velocity.tools.generic.EscapeTool());
             }
             else if ("field".equals(tool)) {
                 velocityContext.put("field", new org.apache.velocity.tools.generic.FieldTool());
+            }
+            else if ("import".equals(tool)) {
+                // import tool must be configured to initialize its import support
+                org.apache.velocity.tools.generic.ImportTool importTool = new org.apache.velocity.tools.generic.ImportTool();
+                importTool.configure(Collections.<String, Object>emptyMap());
+                velocityContext.put("import", importTool);
             }
             else if ("json".equals(tool)) {
                 velocityContext.put("json", new org.apache.velocity.tools.generic.JsonTool());
@@ -245,6 +256,12 @@ public final class VelocityCommandLine implements Runnable {
             else if ("log".equals(tool)) {
                 velocityContext.put("log", new org.apache.velocity.tools.generic.LogTool());
             }
+            else if ("loop".equals(tool)) {
+                velocityContext.put("loop", new org.apache.velocity.tools.generic.LoopTool());
+            }
+            else if ("mark".equals(tool)) {
+                velocityContext.put("mark", new org.apache.velocity.tools.generic.MarkupTool());
+            }
             else if ("math".equals(tool)) {
                 velocityContext.put("math", new org.apache.velocity.tools.generic.MathTool());
             }
@@ -252,10 +269,14 @@ public final class VelocityCommandLine implements Runnable {
                 velocityContext.put("number", new org.apache.velocity.tools.generic.NumberTool());
             }
             else if ("render".equals(tool)) {
-                velocityContext.put("render", new org.apache.velocity.tools.generic.RenderTool());
+                // render tool must be given the context and engine to evaluate against
+                org.apache.velocity.tools.generic.RenderTool renderTool = new org.apache.velocity.tools.generic.RenderTool();
+                renderTool.setVelocityContext(velocityContext);
+                renderTool.setVelocityEngine(velocityEngine);
+                velocityContext.put("render", renderTool);
             }
-            else if ("sort".equals(tool)) {
-                velocityContext.put("sort", new org.apache.velocity.tools.generic.SortTool());
+            else if ("sort".equals(tool) || "sorter".equals(tool)) {
+                velocityContext.put(tool, new org.apache.velocity.tools.generic.SortTool());
             }
             else if ("text".equals(tool)) {
                 velocityContext.put("text", new org.apache.velocity.tools.generic.ResourceTool());
