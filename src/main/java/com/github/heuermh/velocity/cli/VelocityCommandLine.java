@@ -49,6 +49,28 @@ import org.apache.velocity.app.VelocityEngine;
 
 import org.apache.velocity.tools.ToolManager;
 
+import org.apache.velocity.tools.generic.AlternatorTool;
+import org.apache.velocity.tools.generic.ClassTool;
+import org.apache.velocity.tools.generic.CollectionTool;
+import org.apache.velocity.tools.generic.ComparisonDateTool;
+import org.apache.velocity.tools.generic.ContextTool;
+import org.apache.velocity.tools.generic.ConversionTool;
+import org.apache.velocity.tools.generic.DisplayTool;
+import org.apache.velocity.tools.generic.EscapeTool;
+import org.apache.velocity.tools.generic.FieldTool;
+import org.apache.velocity.tools.generic.ImportTool;
+import org.apache.velocity.tools.generic.JsonTool;
+import org.apache.velocity.tools.generic.LinkTool;
+import org.apache.velocity.tools.generic.LogTool;
+import org.apache.velocity.tools.generic.LoopTool;
+import org.apache.velocity.tools.generic.MarkupTool;
+import org.apache.velocity.tools.generic.MathTool;
+import org.apache.velocity.tools.generic.NumberTool;
+import org.apache.velocity.tools.generic.RenderTool;
+import org.apache.velocity.tools.generic.ResourceTool;
+import org.apache.velocity.tools.generic.SortTool;
+import org.apache.velocity.tools.generic.XmlTool;
+
 import org.dishevelled.commandline.ArgumentList;
 import org.dishevelled.commandline.CommandLine;
 import org.dishevelled.commandline.CommandLineParseException;
@@ -156,7 +178,7 @@ public final class VelocityCommandLine implements Runnable {
         config.setProperty(Velocity.INPUT_ENCODING, charset.toString());
         if (resourcePath != null) {
             logger.info("Using {} as resource path", resourcePath);
-            config.setProperty(Velocity.RESOURCE_LOADERS, "classpath,file");
+            config.setProperty(Velocity.RESOURCE_LOADERS, "file");
             config.setProperty(Velocity.FILE_RESOURCE_LOADER_PATH, resourcePath.toString());
         }
 
@@ -212,77 +234,86 @@ public final class VelocityCommandLine implements Runnable {
      * @param velocityContext velocity context
      * @param velocityEngine velocity engine
      */
-    private static void installGenericTools(final List<String> tools, final Context velocityContext, final VelocityEngine velocityEngine) {
+    private void installGenericTools(final List<String> tools, final Context velocityContext, final VelocityEngine velocityEngine) {
         for (String tool : tools) {
+            Object instance = null;
             if ("alt".equals(tool) || "alternator".equals(tool)) {
-                velocityContext.put(tool, new org.apache.velocity.tools.generic.AlternatorTool());
+                instance = new AlternatorTool();
             }
             else if ("class".equals(tool)) {
-                velocityContext.put("class", new org.apache.velocity.tools.generic.ClassTool());
+                instance = new ClassTool();
             }
             else if ("collection".equals(tool)) {
-                velocityContext.put("collection", new org.apache.velocity.tools.generic.CollectionTool());
+                instance = new CollectionTool();
             }
             else if ("context".equals(tool)) {
-                velocityContext.put("context", new org.apache.velocity.tools.generic.ContextTool());
+                instance = new ContextTool();
             }
             else if ("convert".equals(tool)) {
-                velocityContext.put("convert", new org.apache.velocity.tools.generic.ConversionTool());
+                instance = new ConversionTool();
             }
             else if ("date".equals(tool)) {
-                velocityContext.put("date", new org.apache.velocity.tools.generic.ComparisonDateTool());
+                instance = new ComparisonDateTool();
             }
             else if ("disp".equals(tool) || "display".equals(tool)) {
-                velocityContext.put(tool, new org.apache.velocity.tools.generic.DisplayTool());
+                instance = new DisplayTool();
             }
             else if ("esc".equals(tool)) {
-                velocityContext.put("esc", new org.apache.velocity.tools.generic.EscapeTool());
+                instance = new EscapeTool();
             }
             else if ("field".equals(tool)) {
-                velocityContext.put("field", new org.apache.velocity.tools.generic.FieldTool());
+                instance = new FieldTool();
             }
             else if ("import".equals(tool)) {
                 // import tool must be configured to initialize its import support
-                org.apache.velocity.tools.generic.ImportTool importTool = new org.apache.velocity.tools.generic.ImportTool();
+                ImportTool importTool = new ImportTool();
                 importTool.configure(Collections.<String, Object>emptyMap());
-                velocityContext.put("import", importTool);
+                instance = importTool;
             }
             else if ("json".equals(tool)) {
-                velocityContext.put("json", new org.apache.velocity.tools.generic.JsonTool());
+                instance = new JsonTool();
             }
             else if ("link".equals(tool)) {
-                velocityContext.put("link", new org.apache.velocity.tools.generic.LinkTool());
+                instance = new LinkTool();
             }
             else if ("log".equals(tool)) {
-                velocityContext.put("log", new org.apache.velocity.tools.generic.LogTool());
+                instance = new LogTool();
             }
             else if ("loop".equals(tool)) {
-                velocityContext.put("loop", new org.apache.velocity.tools.generic.LoopTool());
+                instance = new LoopTool();
             }
             else if ("mark".equals(tool)) {
-                velocityContext.put("mark", new org.apache.velocity.tools.generic.MarkupTool());
+                instance = new MarkupTool();
             }
             else if ("math".equals(tool)) {
-                velocityContext.put("math", new org.apache.velocity.tools.generic.MathTool());
+                instance = new MathTool();
             }
             else if ("number".equals(tool)) {
-                velocityContext.put("number", new org.apache.velocity.tools.generic.NumberTool());
+                instance = new NumberTool();
             }
             else if ("render".equals(tool)) {
                 // render tool must be given the context and engine to evaluate against
-                org.apache.velocity.tools.generic.RenderTool renderTool = new org.apache.velocity.tools.generic.RenderTool();
+                RenderTool renderTool = new RenderTool();
                 renderTool.setVelocityContext(velocityContext);
                 renderTool.setVelocityEngine(velocityEngine);
-                velocityContext.put("render", renderTool);
+                instance = renderTool;
             }
             else if ("sort".equals(tool) || "sorter".equals(tool)) {
-                velocityContext.put(tool, new org.apache.velocity.tools.generic.SortTool());
+                instance = new SortTool();
             }
             else if ("text".equals(tool)) {
-                velocityContext.put("text", new org.apache.velocity.tools.generic.ResourceTool());
+                instance = new ResourceTool();
             }
             else if ("xml".equals(tool)) {
-                velocityContext.put("xml", new org.apache.velocity.tools.generic.XmlTool());
+                instance = new XmlTool();
+            }
+
+            if (instance != null) {
+                logger.info("Installing generic tool {} as ${}", instance.getClass().getName(), tool);
+                velocityContext.put(tool, instance);
+            }
+            else {
+                logger.warn("Unrecognized generic tool name {}, ignoring", tool);
             }
         }
     }
@@ -291,6 +322,15 @@ public final class VelocityCommandLine implements Runnable {
      * Charset argument.
      */
     private static class CharsetArgument extends AbstractArgument<Charset> {
+
+        /**
+         * Create a new charset argument.
+         *
+         * @param shortName short name
+         * @param longName long name
+         * @param description description
+         * @param required true if required
+         */
         CharsetArgument(final String shortName, final String longName, final String description, final boolean required) {
             super(shortName, longName, description, required);
         }
